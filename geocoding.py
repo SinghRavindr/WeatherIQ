@@ -20,4 +20,5 @@ def get_coordinates(city):
         return None
 
     return data["results"][0]
+    
 
