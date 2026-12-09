@@ -1,7 +1,7 @@
 import streamlit as st
 
 
-# Initialize session state
+# Initialize session state variables
 def initialize_session():
 
     default_state = {
@@ -13,7 +13,9 @@ def initialize_session():
         "historical_data": None,
         "historical_range": None,
         "comparison_data": None,
-        "failed_cities": []
+        "failed_cities": [],
+        "last_updated": None,
+        "refresh_error": None
     }
 
     for key, value in default_state.items():
@@ -22,8 +24,9 @@ def initialize_session():
             st.session_state[key] = value
 
 
-# Reset historical data
+# Reset historical weather data
 def reset_historical_data():
 
     st.session_state["historical_data"] = None
+
     st.session_state["historical_range"] = None

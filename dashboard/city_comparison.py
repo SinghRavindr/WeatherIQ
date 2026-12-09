@@ -3,9 +3,13 @@ import pandas as pd
 import requests
 import plotly.graph_objects as go
 
-from geocoding import get_coordinates
-from weather import get_weather
-from aqi import get_aqi, classify_aqi
+from utils.cache import (
+    cached_coordinates,
+    cached_weather,
+    cached_aqi
+)
+
+from aqi import classify_aqi
 
 from utils.charts import create_bar_chart, get_aqi_color
 from utils.exports import download_csv
@@ -20,7 +24,7 @@ def compare_cities(cities):
     for city in cities:
 
         try:
-            location = get_coordinates(city)
+            location = cached_coordinates(city)
 
             if location is None:
                 failed_cities.append(f"{city}: City not found")
@@ -29,11 +33,11 @@ def compare_cities(cities):
             lat = location["latitude"]
             lon = location["longitude"]
 
-            weather_data = get_weather(lat, lon)
+            weather_data = cached_weather(lat, lon)
 
             # Retrieve AQI independently
             try:
-                aqi_data = get_aqi(lat, lon)
+                aqi_data = cached_aqi(lat, lon)
 
                 if aqi_data is not None:
                     aqi = aqi_data.get("us_aqi")

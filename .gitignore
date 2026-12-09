@@ -1,4 +1,27 @@
+# Virtual environment
 venv/
+.venv/
+
+# Python cache
 __pycache__/
-.env
 *.pyc
+*.pyo
+
+# Environment variables and secrets
+.env
+.streamlit/secrets.toml
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Testing and build files
+.pytest_cache/
+.coverage
+build/
+dist/
+*.egg-info/

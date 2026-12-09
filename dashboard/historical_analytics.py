@@ -6,7 +6,7 @@ import plotly.express as px
 
 from datetime import date, timedelta
 
-from historical import get_historical_data
+from utils.cache import cached_historical_data
 
 from analytics import (
     clean_data,
@@ -62,7 +62,7 @@ def show_historical_analytics(location):
             try:
                 with st.spinner("Fetching historical weather data..."):
 
-                    historical_data = get_historical_data(
+                    historical_data = cached_historical_data(
                         location["latitude"],
                         location["longitude"],
                         start_date.isoformat(),
