@@ -1,307 +1,121 @@
 import streamlit as st
-import pandas as pd
 import plotly.graph_objects as go
 
 from utils.weather_icons import get_weather_condition
-
-from utils.charts import (
-    create_line_chart,
-    create_bar_chart,
-    apply_chart_theme
+from utils.formatting import format_value, get_city_filename, get_location_name
+from utils.components import (
+    forecast_card, scrollable_row, summary_item,
+    summary_panel, empty_state, render
 )
-
+from utils.charts import create_line_chart, create_bar_chart, apply_chart_theme
 from utils.exports import download_csv
 
 
-# Format numerical values safely
-def format_value(value, unit="", decimals=0):
+# Find the day containing a maximum or minimum value
+def get_weekly_insight(data, field, icon, label, unit, maximum=True):
+    valid_values = data[field].dropna()
 
-    if pd.isna(value):
-        return "N/A"
+    if valid_values.empty:
+        return summary_item(icon, label, "N/A")
 
-    return f"{value:.{decimals}f}{unit}"
-
-
-# Display seven-day weather forecast
-def show_daily_forecast(location, daily_data):
-
-    st.header(
-        f"{location['name']}, {location.get('country', '')}"
+    index = (
+        valid_values.idxmax()
+        if maximum else valid_values.idxmin()
     )
+
+    row = data.loc[index]
+
+    return summary_item(
+        icon,
+        label,
+        format_value(row[field], unit, 0),
+        row["time"].strftime("%A, %d %b")
+    )
+
+
+# Display seven-day forecast
+def show_daily_forecast(location, daily_data):
+    st.header(get_location_name(location))
 
     if daily_data is None or daily_data.empty:
-
-        st.warning("Daily forecast data is unavailable.")
+        render(empty_state(
+            "📅", "Daily Forecast Unavailable",
+            "No daily weather data is currently available."
+        ))
         return
 
-    city_filename = (
-        location["name"].lower().replace(" ", "_")
-    )
+    city_filename = get_city_filename(location["name"])
 
-    # Seven-day weather cards
+    # Weekly forecast cards
     st.subheader("Weekly Weather Outlook")
 
-    forecast_cards = []
+    cards = []
 
-    for i, (_, row) in enumerate(
-        daily_data.iterrows()
-    ):
-
-        day = row["time"].strftime("%A")
-        date = row["time"].strftime("%d %b")
-
+    for i, (_, row) in enumerate(daily_data.iterrows()):
         condition, emoji = get_weather_condition(
             row.get("weather_code")
         )
 
-        maximum_temperature = format_value(
-            row.get("temperature_2m_max"),
-            "°C"
-        )
+        cards.append(forecast_card(
+            title=row["time"].strftime("%A"),
+            date=row["time"].strftime("%d %b"),
+            emoji=emoji,
+            condition=condition,
+            temperature=format_value(row["temperature_2m_max"], "°C", 0),
+            minimum=format_value(row["temperature_2m_min"], "°C", 0),
+            rain=format_value(row["precipitation_probability_max"], "%", 0),
+            uv=format_value(row["uv_index_max"]),
+            active=(i == 0)
+        ))
 
-        minimum_temperature = format_value(
-            row.get("temperature_2m_min"),
-            "°C"
-        )
+    render(scrollable_row(cards))
 
-        rain_probability = format_value(
-            row.get("precipitation_probability_max"),
-            "%"
-        )
-
-        uv_index = format_value(
-            row.get("uv_index_max"),
-            decimals=1
-        )
-
-        border_style = (
-            "border-color: rgba(0,217,255,0.65);"
-            "box-shadow: 0 0 16px rgba(0,217,255,0.12);"
-            if i == 0
-            else ""
-        )
-
-        forecast_cards.append(
-            f"""
-            <div class="forecast-card" style="
-                flex: 1 1 140px;
-                min-width: 140px;
-                min-height: 245px;
-                padding: 18px 12px;
-                {border_style}
-            ">
-
-                <div style="
-                    font-size: 15px;
-                    font-weight: 600;
-                ">
-                    {day}
-                </div>
-
-                <div class="muted-text">
-                    {date}
-                </div>
-
-                <div class="forecast-emoji">
-                    {emoji}
-                </div>
-
-                <div class="muted-text" style="
-                    min-height: 36px;
-                    font-size: 12px;
-                ">
-                    {condition}
-                </div>
-
-                <div style="
-                    font-size: 24px;
-                    font-weight: 700;
-                    color: #FB923C;
-                    margin-top: 8px;
-                ">
-                    {maximum_temperature}
-                </div>
-
-                <div style="
-                    font-size: 20px;
-                    font-weight: 600;
-                    color: #67E8F9;
-                ">
-                    {minimum_temperature}
-                </div>
-
-                <div style="
-                    color: #67E8F9;
-                    font-size: 13px;
-                    margin-top: 12px;
-                ">
-                    💧 {rain_probability}
-                </div>
-
-                <div class="muted-text"
-                     style="margin-top: 5px;">
-                    UV: {uv_index}
-                </div>
-
-            </div>
-            """
-        )
-
-    st.html(
-        f"""
-        <div style="
-            display: flex;
-            gap: 12px;
-            overflow-x: auto;
-            padding: 8px 4px 18px;
-        ">
-            {''.join(forecast_cards)}
-        </div>
-        """
-    )
-
-    st.write("")
-
-    # Weekly weather insights
+    # Unified weekly summary panel
     st.subheader("Weekly Weather Summary")
 
-    maximum_values = daily_data[
-        "temperature_2m_max"
-    ].dropna()
+    insights = [
+        get_weekly_insight(
+            daily_data, "temperature_2m_max",
+            "☀️", "Warmest Day", "°C"
+        ),
+        get_weekly_insight(
+            daily_data, "temperature_2m_min",
+            "❄️", "Coldest Day", "°C", maximum=False
+        ),
+        get_weekly_insight(
+            daily_data, "precipitation_probability_max",
+            "🌧️", "Maximum Rain Chance", "%"
+        )
+    ]
 
-    minimum_values = daily_data[
-        "temperature_2m_min"
-    ].dropna()
+    render(summary_panel(insights))
 
-    rain_values = daily_data[
-        "precipitation_probability_max"
-    ].dropna()
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-
-        if not maximum_values.empty:
-
-            hottest_day = daily_data.loc[
-                maximum_values.idxmax()
-            ]
-
-            st.metric(
-                "☀️ Warmest Day",
-                format_value(
-                    hottest_day["temperature_2m_max"],
-                    "°C"
-                )
-            )
-
-            st.caption(
-                hottest_day["time"].strftime(
-                    "%A, %d %b"
-                )
-            )
-
-        else:
-
-            st.metric("☀️ Warmest Day", "N/A")
-
-    with col2:
-
-        if not minimum_values.empty:
-
-            coldest_day = daily_data.loc[
-                minimum_values.idxmin()
-            ]
-
-            st.metric(
-                "❄️ Coldest Day",
-                format_value(
-                    coldest_day["temperature_2m_min"],
-                    "°C"
-                )
-            )
-
-            st.caption(
-                coldest_day["time"].strftime(
-                    "%A, %d %b"
-                )
-            )
-
-        else:
-
-            st.metric("❄️ Coldest Day", "N/A")
-
-    with col3:
-
-        if not rain_values.empty:
-
-            rainiest_day = daily_data.loc[
-                rain_values.idxmax()
-            ]
-
-            st.metric(
-                "🌧️ Maximum Rain Chance",
-                format_value(
-                    rainiest_day[
-                        "precipitation_probability_max"
-                    ],
-                    "%"
-                )
-            )
-
-            st.caption(
-                rainiest_day["time"].strftime(
-                    "%A, %d %b"
-                )
-            )
-
-        else:
-
-            st.metric("🌧️ Maximum Rain Chance", "N/A")
-
-    # Weekly temperature chart
+    # Weekly temperature trends
     st.subheader("Weekly Temperature Trends")
 
     fig = go.Figure()
 
-    fig.add_trace(
-        go.Scatter(
-            x=daily_data["time"],
-            y=daily_data["temperature_2m_min"],
-            mode="lines+markers",
+    fig.add_trace(go.Scatter(
+        x=daily_data["time"],
+        y=daily_data["temperature_2m_min"],
+        mode="lines+markers",
+        name="Minimum Temperature",
+        line=dict(color="#00D9FF", width=2.5),
+        marker=dict(size=7)
+    ))
 
-            name="Minimum Temperature",
+    fig.add_trace(go.Scatter(
+        x=daily_data["time"],
+        y=daily_data["temperature_2m_max"],
+        mode="lines+markers",
+        name="Maximum Temperature",
+        line=dict(color="#FB923C", width=2.5),
+        marker=dict(size=7),
+        fill="tonexty",
+        fillcolor="rgba(100,160,230,0.10)"
+    ))
 
-            line=dict(
-                color="#00D9FF",
-                width=2.5
-            ),
-
-            marker=dict(size=7)
-        )
-    )
-
-    fig.add_trace(
-        go.Scatter(
-            x=daily_data["time"],
-            y=daily_data["temperature_2m_max"],
-            mode="lines+markers",
-
-            name="Maximum Temperature",
-
-            line=dict(
-                color="#FB923C",
-                width=2.5
-            ),
-
-            marker=dict(size=7),
-
-            fill="tonexty",
-            fillcolor="rgba(100,160,230,0.10)"
-        )
-    )
-
-    fig = apply_chart_theme(fig)
+    apply_chart_theme(fig)
 
     fig.update_layout(
         title="Daily Maximum and Minimum Temperature",
@@ -311,134 +125,80 @@ def show_daily_forecast(location, daily_data):
         height=370
     )
 
-    fig.update_xaxes(
-        tickformat="%a, %d %b"
-    )
+    fig.update_xaxes(tickformat="%a, %d %b")
+    st.plotly_chart(fig, theme=None)
 
-    st.plotly_chart(
-        fig,
-        theme=None
-    )
-
-    # Rainfall and precipitation probability
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        fig = create_bar_chart(
-            daily_data,
-            "time",
+    # Daily precipitation charts
+    charts = [
+        (
             "precipitation_sum",
             "Daily Precipitation",
             "Precipitation (mm)",
             "#38BDF8"
-        )
-
-        fig.update_xaxes(
-            tickformat="%a, %d %b"
-        )
-
-        fig.update_layout(height=330)
-
-        st.plotly_chart(
-            fig,
-            theme=None
-        )
-
-    with col2:
-
-        fig = create_bar_chart(
-            daily_data,
-            "time",
+        ),
+        (
             "precipitation_probability_max",
             "Maximum Precipitation Probability",
             "Probability (%)",
             "#00D9FF"
         )
+    ]
 
-        fig.update_yaxes(range=[0, 100])
+    for column, chart in zip(st.columns(2), charts):
+        field, title, ylabel, color = chart
 
-        fig.update_xaxes(
-            tickformat="%a, %d %b"
-        )
+        with column:
+            fig = create_bar_chart(
+                daily_data, "time", field, title, ylabel, color
+            )
 
-        fig.update_layout(height=330)
+            if field == "precipitation_probability_max":
+                fig.update_yaxes(range=[0, 100])
 
-        st.plotly_chart(
-            fig,
-            theme=None
-        )
+            fig.update_xaxes(tickformat="%a, %d %b")
+            fig.update_layout(height=330)
 
-    # Wind speed chart
+            st.plotly_chart(fig, theme=None)
+
+    # Daily maximum wind speed
     fig = create_line_chart(
-        daily_data,
-        "time",
-        "wind_speed_10m_max",
-        "Daily Maximum Wind Speed",
-        "Wind Speed (km/h)",
-        "#34D399"
+        daily_data, "time", "wind_speed_10m_max",
+        "Daily Maximum Wind Speed", "Wind Speed (km/h)", "#34D399"
     )
 
-    fig.update_xaxes(
-        tickformat="%a, %d %b"
-    )
-
+    fig.update_xaxes(tickformat="%a, %d %b")
     fig.update_layout(height=320)
 
-    st.plotly_chart(
-        fig,
-        theme=None
-    )
+    st.plotly_chart(fig, theme=None)
 
-    # Sunrise and sunset information
+    # Sunrise and sunset table
     st.subheader("🌅 Sunrise and Sunset")
 
     sunlight_data = daily_data[
         ["time", "sunrise", "sunset"]
     ].copy()
 
-    sunlight_data["time"] = (
-        sunlight_data["time"].dt.strftime(
-            "%A, %d %b %Y"
-        )
+    sunlight_data["time"] = sunlight_data["time"].dt.strftime(
+        "%A, %d %b %Y"
     )
 
-    sunlight_data["sunrise"] = (
-        sunlight_data["sunrise"].dt.strftime(
+    for field in ["sunrise", "sunset"]:
+        sunlight_data[field] = sunlight_data[field].dt.strftime(
             "%I:%M %p"
         )
-    )
 
-    sunlight_data["sunset"] = (
-        sunlight_data["sunset"].dt.strftime(
-            "%I:%M %p"
-        )
-    )
+    sunlight_data.rename(columns={
+        "time": "Date",
+        "sunrise": "🌅 Sunrise",
+        "sunset": "🌇 Sunset"
+    }, inplace=True)
 
-    sunlight_data.rename(
-        columns={
-            "time": "Date",
-            "sunrise": "🌅 Sunrise",
-            "sunset": "🌇 Sunset"
-        },
+    st.dataframe(sunlight_data, hide_index=True)
 
-        inplace=True
-    )
-
-    st.dataframe(
-        sunlight_data,
-        hide_index=True
-    )
-
-    # Raw daily forecast data
+    # Raw data and CSV export
     with st.expander("View Daily Forecast Data"):
+        st.dataframe(daily_data, hide_index=True)
 
-        st.dataframe(
-            daily_data,
-            hide_index=True
-        )
-
-    # CSV export
     download_csv(
         daily_data,
         f"{city_filename}_daily_forecast.csv",

@@ -1,807 +1,390 @@
 import streamlit as st
 import pandas as pd
 import requests
-
 import plotly.graph_objects as go
 
-from html import escape
+from aqi import classify_aqi
+from utils.cache import cached_coordinates, cached_weather, cached_aqi
+from utils.weather_icons import get_weather_condition
+from utils.formatting import format_value, get_location_name
 
-from utils.cache import (
-    cached_coordinates,
-    cached_weather,
-    cached_aqi
+from utils.components import (
+    city_card, scrollable_row, summary_item,
+    summary_panel, empty_state, render
 )
 
-from aqi import classify_aqi
-
-from utils.weather_icons import get_weather_condition
-
 from utils.charts import (
-    create_bar_chart,
-    get_aqi_color,
-    apply_chart_theme
+    create_bar_chart, apply_chart_theme,
+    get_aqi_color, get_aqi_text_color
 )
 
 from utils.exports import download_csv
 
 
-# Format numerical values safely
-def format_value(value, unit="", decimals=1):
-
-    if pd.isna(value):
-        return "N/A"
-
-    return f"{value:.{decimals}f}{unit}"
-
-
-# Retrieve weather information for multiple cities
+# Retrieve weather data for multiple cities
 def compare_cities(cities):
-
     results = []
     failed_cities = []
-
     seen_locations = set()
 
     for city in cities:
-
         try:
-
-            location = cached_coordinates(
-                city.strip().casefold()
-            )
+            location = cached_coordinates(city)
 
             if location is None:
-
-                failed_cities.append(
-                    f"{city}: City not found."
-                )
-
+                failed_cities.append(f"{city}: City not found.")
                 continue
 
             lat = location["latitude"]
             lon = location["longitude"]
-
-            # Avoid duplicate geographical locations
             coordinates = (lat, lon)
 
+            # Prevent duplicate geographical locations
             if coordinates in seen_locations:
                 continue
 
-            weather_data = cached_weather(lat, lon)
+            weather = cached_weather(lat, lon)
+
+            if weather is None:
+                failed_cities.append(f"{city}: Weather unavailable.")
+                continue
 
             # Retrieve AQI independently
             try:
-
                 aqi_data = cached_aqi(lat, lon)
-
-                aqi = (
-                    aqi_data.get("us_aqi")
-                    if aqi_data is not None
-                    else None
-                )
+                aqi = aqi_data.get("us_aqi") if aqi_data else None
 
             except requests.exceptions.RequestException:
-
                 aqi = None
 
             if pd.isna(aqi) or aqi < 0:
-
                 aqi = None
 
-            # Retrieve actual weather condition
             condition, emoji = get_weather_condition(
-                weather_data.get("weather_code"),
-                weather_data.get("is_day", 1)
+                weather.get("weather_code"),
+                weather.get("is_day", 1)
             )
 
             results.append({
-
-                "City": (
-                    f"{location['name']}, "
-                    f"{location.get('country', '')}"
-                ),
-
+                "City": get_location_name(location),
                 "City Name": location["name"],
-
                 "Country": location.get("country", ""),
-
                 "Condition": condition,
-
                 "Emoji": emoji,
-
-                "Temperature": weather_data.get(
-                    "temperature_2m"
-                ),
-
-                "Feels Like": weather_data.get(
-                    "apparent_temperature"
-                ),
-
-                "Humidity": weather_data.get(
-                    "relative_humidity_2m"
-                ),
-
-                "Wind Speed": weather_data.get(
-                    "wind_speed_10m"
-                ),
-
+                "Temperature": weather.get("temperature_2m"),
+                "Feels Like": weather.get("apparent_temperature"),
+                "Humidity": weather.get("relative_humidity_2m"),
+                "Wind Speed": weather.get("wind_speed_10m"),
                 "AQI": aqi,
-
                 "AQI Category": classify_aqi(aqi)
             })
 
             seen_locations.add(coordinates)
 
         except requests.exceptions.RequestException:
-
-            failed_cities.append(
-                f"{city}: API request failed."
-            )
+            failed_cities.append(f"{city}: API request failed.")
 
     return pd.DataFrame(results), failed_cities
 
 
-# Display an individual city weather card
-def show_city_card(row):
+# City input and comparison controls
+def show_comparison_controls():
 
-    city = escape(str(row["City Name"]))
-
-    country = escape(str(row["Country"]))
-
-    condition = escape(str(row["Condition"]))
-
-    emoji = escape(str(row["Emoji"]))
-
-    temperature = format_value(
-        row["Temperature"],
-        "°C"
-    )
-
-    feels_like = format_value(
-        row["Feels Like"],
-        "°C"
-    )
-
-    humidity = format_value(
-        row["Humidity"],
-        "%",
-        0
-    )
-
-    wind_speed = format_value(
-        row["Wind Speed"],
-        " km/h"
-    )
-
-    aqi = format_value(
-        row["AQI"],
-        decimals=0
-    )
-
-    aqi_category = escape(
-        str(row["AQI Category"])
-    )
-
-    aqi_color = get_aqi_color(row["AQI"])
-
-    st.html(
-        f"""
-        <div class="glass-card" style="
-            padding:22px;
-            min-height:350px;
-        ">
-
-            <div style="
-                font-size:22px;
-                font-weight:700;
-                color:#F1F5F9;
-            ">
-                {city}
-            </div>
-
-            <div class="muted-text">
-                {country}
-            </div>
-
-            <div style="
-                text-align:center;
-                margin:18px 0;
-            ">
-
-                <div style="font-size:65px;">
-                    {emoji}
-                </div>
-
-                <div style="
-                    font-size:clamp(28px,3vw,44px);
-                    font-weight:700;
-                    color:#F1F5F9;
-                ">
-                    {temperature}
-                </div>
-
-                <div style="
-                    color:#DCEBF5;
-                    font-size:15px;
-                    min-height:30px;
-                ">
-                    {condition}
-                </div>
-
-                <div class="muted-text">
-                    Feels like {feels_like}
-                </div>
-
-            </div>
-
-            <div style="
-                border-top:
-                    1px solid rgba(160,220,255,0.15);
-                padding-top:15px;
-            ">
-
-                <div style="
-                    display:flex;
-                    justify-content:space-between;
-                    gap:10px;
-                    margin-bottom:12px;
-                ">
-                    <span class="muted-text">
-                        💧 Humidity
-                    </span>
-
-                    <span>{humidity}</span>
-                </div>
-
-                <div style="
-                    display:flex;
-                    justify-content:space-between;
-                    gap:10px;
-                    margin-bottom:12px;
-                ">
-                    <span class="muted-text">
-                        🌬️ Wind
-                    </span>
-
-                    <span>{wind_speed}</span>
-                </div>
-
-            </div>
-
-            <div style="
-                background:{aqi_color}15;
-                border:1px solid {aqi_color}55;
-                border-radius:12px;
-                padding:12px;
-                text-align:center;
-                margin-top:8px;
-            ">
-
-                <div style="
-                    font-size:20px;
-                    font-weight:700;
-                    color:{aqi_color};
-                ">
-                    AQI {aqi}
-                </div>
-
-                <div style="
-                    font-size:12px;
-                    color:#DCEBF5;
-                    margin-top:4px;
-                ">
-                    {aqi_category}
-                </div>
-
-            </div>
-
-        </div>
-        """
-    )
-
-
-# Display comparison insight card
-def show_insight_card(icon, label, city, value, color):
-
-    st.html(
-        f"""
-        <div class="glass-card" style="
-            padding:22px;
-            min-height:160px;
-        ">
-
-            <div style="font-size:30px;">
-                {icon}
-            </div>
-
-            <div class="muted-text"
-                 style="margin-top:8px;">
-                {label}
-            </div>
-
-            <div style="
-                font-size:24px;
-                font-weight:700;
-                color:#F1F5F9;
-                margin-top:8px;
-                overflow-wrap:anywhere;
-            ">
-                {escape(str(city))}
-            </div>
-
-            <div style="
-                color:{color};
-                font-size:18px;
-                font-weight:600;
-                margin-top:5px;
-            ">
-                {value}
-            </div>
-
-        </div>
-        """
-    )
-
-
-# Display city comparison dashboard
-def show_city_comparison():
-
-    # City input container
     with st.container(border=True):
 
-        st.subheader("Select Cities")
+        input_col, button_col = st.columns([4, 1.4])
 
-        cities_input = st.text_input(
-            "Enter city names separated by commas",
-            value="Delhi, Mumbai, London, Tokyo",
-            placeholder="Delhi, Mumbai, London, Tokyo",
-            key="comparison_input"
+        with input_col:
+            cities_input = st.text_input(
+                "Enter 2–5 cities separated by commas",
+                value="Delhi, Mumbai, London, Tokyo",
+                key="comparison_input"
+            )
+
+        with button_col:
+            st.write("")
+            st.write("")
+
+            compare_clicked = st.button(
+                "Compare Cities",
+                icon=":material/compare_arrows:",
+                use_container_width=True
+            )
+
+        if not compare_clicked:
+            return
+
+        cities = list(dict.fromkeys(
+            city.strip().casefold()
+            for city in cities_input.split(",")
+            if city.strip()
+        ))
+
+        if not 2 <= len(cities) <= 5:
+            st.session_state["comparison_data"] = None
+            st.session_state["failed_cities"] = []
+
+            st.error("Enter between two and five different cities.")
+            return
+
+        with st.spinner("Comparing weather conditions..."):
+            data, failed = compare_cities(cities)
+
+        st.session_state["comparison_data"] = data
+        st.session_state["failed_cities"] = failed
+
+
+# Display compact city cards
+def show_city_cards(data):
+
+    cards = [
+        city_card(
+            city=row["City Name"],
+            country=row["Country"],
+            emoji=row["Emoji"],
+            condition=row["Condition"],
+            temperature=format_value(row["Temperature"], "°C"),
+            feels_like=format_value(row["Feels Like"], "°C"),
+            humidity=format_value(row["Humidity"], "%", 0),
+            wind_speed=format_value(row["Wind Speed"], " km/h"),
+            aqi=format_value(row["AQI"], decimals=0),
+            aqi_category=row["AQI Category"],
+            aqi_color=get_aqi_text_color(row["AQI"])
         )
-
-        st.caption(
-            "Compare weather conditions for 2 to 5 cities."
-        )
-
-        compare_clicked = st.button(
-            "Compare Cities",
-            icon=":material/compare_arrows:",
-            use_container_width=True
-        )
-
-        if compare_clicked:
-
-            cities = [
-                city.strip().casefold()
-                for city in cities_input.split(",")
-                if city.strip()
-            ]
-
-            # Remove duplicate city names
-            cities = list(dict.fromkeys(cities))
-
-            if len(cities) < 2:
-
-                st.session_state["comparison_data"] = None
-
-                st.session_state["failed_cities"] = []
-
-                st.error(
-                    "Enter at least two different cities."
-                )
-
-            elif len(cities) > 5:
-
-                st.session_state["comparison_data"] = None
-
-                st.session_state["failed_cities"] = []
-
-                st.error(
-                    "You can compare a maximum of five cities."
-                )
-
-            else:
-
-                with st.spinner(
-                    "Comparing weather conditions..."
-                ):
-
-                    comparison_data, failed_cities = (
-                        compare_cities(cities)
-                    )
-
-                    st.session_state[
-                        "comparison_data"
-                    ] = comparison_data
-
-                    st.session_state[
-                        "failed_cities"
-                    ] = failed_cities
-
-
-    comparison_data = st.session_state[
-        "comparison_data"
+        for _, row in data.iterrows()
     ]
 
-    failed_cities = st.session_state[
-        "failed_cities"
+    render(f"""
+        <div class="city-comparison-row">
+            {scrollable_row(cards)}
+        </div>
+    """)
+
+
+# Find comparison insights
+def get_comparison_insight(data, field, icon,
+                           label, unit, maximum=True, decimals=1):
+
+    valid = data.dropna(subset=[field])
+
+    if valid.empty:
+        return summary_item(icon, label, "N/A")
+
+    index = (
+        valid[field].idxmax()
+        if maximum else valid[field].idxmin()
+    )
+
+    row = valid.loc[index]
+
+    return summary_item(
+        icon,
+        label,
+        row["City Name"],
+        format_value(row[field], unit, decimals)
+    )
+
+
+# Unified comparison summary
+def show_comparison_summary(data):
+
+    insights = [
+        get_comparison_insight(
+            data, "Temperature", "☀️",
+            "Hottest City", "°C"
+        ),
+        get_comparison_insight(
+            data, "Temperature", "❄️",
+            "Coldest City", "°C", maximum=False
+        ),
+        get_comparison_insight(
+            data, "AQI", "🌿",
+            "Lowest AQI", "", maximum=False, decimals=0
+        )
     ]
 
-    # Display failed city requests
-    for message in failed_cities:
+    render(summary_panel(insights))
 
-        st.warning(message)
 
-    # No comparison performed
-    if comparison_data is None:
+# AQI comparison chart
+def show_aqi_comparison(data):
 
-        st.html(
-            """
-            <div class="glass-card"
-                 style="text-align:center;padding:40px;">
+    valid = data.dropna(subset=["AQI"])
 
-                <div style="font-size:60px;">
-                    🌍
-                </div>
-
-                <h3>Compare Weather Across Cities</h3>
-
-                <p class="muted-text">
-                    Enter multiple cities to compare temperature,
-                    humidity, wind speed and air quality.
-                </p>
-
-            </div>
-            """
-        )
-
+    if valid.empty:
+        st.warning("No AQI values are available.")
         return
 
-    if comparison_data.empty:
+    fig = go.Figure(go.Bar(
+        x=valid["City"],
+        y=valid["AQI"],
+        marker_color=[
+            get_aqi_color(value)
+            for value in valid["AQI"]
+        ],
+        text=valid["AQI"],
+        texttemplate="%{text:.0f}",
+        textposition="outside",
+        cliponaxis=False
+    ))
 
-        st.warning("No city data available.")
+    apply_chart_theme(fig)
 
-        return
-
-    st.caption(
-        "Displaying results from the last "
-        "Compare Cities request."
+    fig.update_layout(
+        title="Air Quality Comparison",
+        xaxis_title="City",
+        yaxis_title="US AQI",
+        height=340
     )
 
-    if len(comparison_data) < 2:
+    fig.update_yaxes(rangemode="tozero")
 
-        st.warning(
-            "Fewer than two distinct cities were retrieved."
-        )
+    st.plotly_chart(fig, theme=None)
 
-    # Individual weather cards
-    st.subheader("City Weather Overview")
 
-    cities_per_row = 3
+# Reusable weather comparison graph
+def show_weather_chart(data, field, title, ylabel,
+                       color, decimals=1, unit=""):
 
-    for start in range(
-        0,
-        len(comparison_data),
-        cities_per_row
-    ):
-
-        rows = comparison_data.iloc[
-            start:start + cities_per_row
-        ]
-
-        columns = st.columns(len(rows))
-
-        for column, (_, row) in zip(
-            columns,
-            rows.iterrows()
-        ):
-
-            with column:
-
-                show_city_card(row)
-
-    st.write("")
-
-    # Comparison insights
-    st.subheader("Comparison Insights")
-
-    valid_temperature = comparison_data.dropna(
-        subset=["Temperature"]
+    fig = create_bar_chart(
+        data, "City", field, title, ylabel, color
     )
 
-    valid_aqi = comparison_data.dropna(
-        subset=["AQI"]
+    fig.update_traces(
+        text=data[field],
+        texttemplate=f"%{{text:.{decimals}f}}{unit}",
+        textposition="outside",
+        cliponaxis=False
     )
 
-    col1, col2, col3 = st.columns(3)
+    if field == "Humidity":
+        fig.update_yaxes(range=[0, 110])
+
+    fig.update_layout(height=340)
+
+    st.plotly_chart(fig, theme=None)
+
+
+# Display all comparison charts
+def show_comparison_charts(data):
+
+    col1, col2 = st.columns(2)
 
     with col1:
-
-        if not valid_temperature.empty:
-
-            hottest_city = valid_temperature.loc[
-                valid_temperature["Temperature"].idxmax()
-            ]
-
-            show_insight_card(
-                "☀️",
-                "Hottest City",
-                hottest_city["City Name"],
-                format_value(
-                    hottest_city["Temperature"],
-                    "°C"
-                ),
-                "#FB923C"
-            )
-
-        else:
-
-            show_insight_card(
-                "☀️",
-                "Hottest City",
-                "Unavailable",
-                "N/A",
-                "#FB923C"
-            )
+        show_weather_chart(
+            data, "Temperature", "Temperature Comparison",
+            "Temperature (°C)", "#00D9FF", unit="°C"
+        )
 
     with col2:
+        show_aqi_comparison(data)
 
-        if not valid_temperature.empty:
-
-            coldest_city = valid_temperature.loc[
-                valid_temperature["Temperature"].idxmin()
-            ]
-
-            show_insight_card(
-                "❄️",
-                "Coldest City",
-                coldest_city["City Name"],
-                format_value(
-                    coldest_city["Temperature"],
-                    "°C"
-                ),
-                "#67E8F9"
-            )
-
-        else:
-
-            show_insight_card(
-                "❄️",
-                "Coldest City",
-                "Unavailable",
-                "N/A",
-                "#67E8F9"
-            )
+    col3, col4 = st.columns(2)
 
     with col3:
+        show_weather_chart(
+            data, "Humidity", "Humidity Comparison",
+            "Humidity (%)", "#38BDF8",
+            decimals=0, unit="%"
+        )
 
-        if not valid_aqi.empty:
+    with col4:
+        show_weather_chart(
+            data, "Wind Speed", "Wind Speed Comparison",
+            "Wind Speed (km/h)", "#34D399"
+        )
 
-            cleanest_city = valid_aqi.loc[
-                valid_aqi["AQI"].idxmin()
-            ]
 
-            show_insight_card(
-                "🌿",
-                "Lowest AQI",
-                cleanest_city["City Name"],
-                "AQI " + format_value(
-                    cleanest_city["AQI"],
-                    decimals=0
-                ),
-                get_aqi_color(
-                    cleanest_city["AQI"]
-                )
+# Detailed comparison data and CSV export
+def show_comparison_data(data):
+
+    display_data = data[[
+        "City",
+        "Condition",
+        "Temperature",
+        "Feels Like",
+        "Humidity",
+        "Wind Speed",
+        "AQI",
+        "AQI Category"
+    ]].copy()
+
+    st.dataframe(
+        display_data,
+        hide_index=True,
+        column_config={
+            "Temperature": st.column_config.NumberColumn(
+                "Temperature (°C)", format="%.1f"
+            ),
+            "Feels Like": st.column_config.NumberColumn(
+                "Feels Like (°C)", format="%.1f"
+            ),
+            "Humidity": st.column_config.NumberColumn(
+                "Humidity (%)", format="%.0f"
+            ),
+            "Wind Speed": st.column_config.NumberColumn(
+                "Wind Speed (km/h)", format="%.1f"
+            ),
+            "AQI": st.column_config.NumberColumn(
+                "US AQI", format="%.0f"
             )
+        }
+    )
 
-        else:
+    download_csv(
+        display_data,
+        "city_comparison.csv",
+        "Download City Comparison CSV"
+    )
 
-            show_insight_card(
-                "🌿",
-                "Lowest AQI",
-                "Unavailable",
-                "N/A",
-                "#34D399"
-            )
 
-    st.write("")
+# Main city comparison dashboard
+def show_city_comparison():
 
-    # Organize charts and datasets into separate tabs
+    show_comparison_controls()
+
+    data = st.session_state.get("comparison_data")
+    failed_cities = st.session_state.get("failed_cities", [])
+
+    for message in failed_cities:
+        st.warning(message)
+
+    if data is None:
+        render(empty_state(
+            "🌍",
+            "Compare Weather Across Cities",
+            "Enter multiple cities to compare temperature, "
+            "humidity, wind speed and air quality."
+        ))
+        return
+
+    if data.empty:
+        st.warning("No city data available.")
+        return
+
+    if len(data) < 2:
+        st.warning("Fewer than two distinct cities were retrieved.")
+
+    st.caption(
+        f"Displaying {len(data)} cities from the last comparison request."
+    )
+
+    # Compact city cards
+    st.subheader("City Weather Overview")
+    show_city_cards(data)
+
+    # Unified summary panel
+    st.subheader("Comparison Insights")
+    show_comparison_summary(data)
+
+    # Charts and detailed data
     charts_tab, data_tab = st.tabs([
         "Comparison Charts",
         "Detailed Data & Export"
     ])
 
-
-    # COMPARISON CHARTS
     with charts_tab:
+        show_comparison_charts(data)
 
-        col1, col2 = st.columns(2)
-
-        with col1:
-
-            fig = create_bar_chart(
-                comparison_data,
-                "City",
-                "Temperature",
-                "Temperature Comparison",
-                "Temperature (°C)",
-                "#00D9FF"
-            )
-
-            fig.update_traces(
-                texttemplate="%{y:.1f}°C",
-                textposition="outside",
-                cliponaxis=False
-            )
-
-            fig.update_layout(height=360)
-
-            st.plotly_chart(
-                fig,
-                theme=None
-            )
-
-        with col2:
-
-            if valid_aqi.empty:
-
-                st.warning(
-                    "No AQI values are available."
-                )
-
-            else:
-
-                fig = go.Figure()
-
-                fig.add_trace(
-                    go.Bar(
-
-                        x=valid_aqi["City"],
-
-                        y=valid_aqi["AQI"],
-
-                        marker_color=[
-                            get_aqi_color(value)
-                            for value in valid_aqi["AQI"]
-                        ],
-
-                        texttemplate="%{y:.0f}",
-
-                        textposition="outside",
-
-                        cliponaxis=False
-                    )
-                )
-
-                fig = apply_chart_theme(fig)
-
-                fig.update_layout(
-                    title="Air Quality Comparison",
-                    xaxis_title="City",
-                    yaxis_title="US AQI",
-                    height=360
-                )
-
-                fig.update_yaxes(
-                    rangemode="tozero"
-                )
-
-                st.plotly_chart(
-                    fig,
-                    theme=None
-                )
-
-
-        col3, col4 = st.columns(2)
-
-        with col3:
-
-            fig = create_bar_chart(
-                comparison_data,
-                "City",
-                "Humidity",
-                "Humidity Comparison",
-                "Humidity (%)",
-                "#38BDF8"
-            )
-
-            fig.update_traces(
-                texttemplate="%{y:.0f}%",
-                textposition="outside",
-                cliponaxis=False
-            )
-
-            fig.update_yaxes(
-                range=[0, 110]
-            )
-
-            fig.update_layout(height=350)
-
-            st.plotly_chart(
-                fig,
-                theme=None
-            )
-
-        with col4:
-
-            fig = create_bar_chart(
-                comparison_data,
-                "City",
-                "Wind Speed",
-                "Wind Speed Comparison",
-                "Wind Speed (km/h)",
-                "#34D399"
-            )
-
-            fig.update_traces(
-                texttemplate="%{y:.1f}",
-                textposition="outside",
-                cliponaxis=False
-            )
-
-            fig.update_layout(height=350)
-
-            st.plotly_chart(
-                fig,
-                theme=None
-            )
-
-
-    # DETAILED DATA AND CSV EXPORT
     with data_tab:
-
-        st.subheader("Weather Comparison Table")
-
-        display_data = comparison_data[
-            [
-                "City",
-                "Condition",
-                "Temperature",
-                "Feels Like",
-                "Humidity",
-                "Wind Speed",
-                "AQI",
-                "AQI Category"
-            ]
-        ].copy()
-
-        st.dataframe(
-
-            display_data,
-
-            hide_index=True,
-
-            column_config={
-
-                "Temperature": st.column_config.NumberColumn(
-                    "Temperature (°C)",
-                    format="%.1f"
-                ),
-
-                "Feels Like": st.column_config.NumberColumn(
-                    "Feels Like (°C)",
-                    format="%.1f"
-                ),
-
-                "Humidity": st.column_config.NumberColumn(
-                    "Humidity (%)",
-                    format="%.0f"
-                ),
-
-                "Wind Speed": st.column_config.NumberColumn(
-                    "Wind Speed (km/h)",
-                    format="%.1f"
-                ),
-
-                "AQI": st.column_config.NumberColumn(
-                    "US AQI",
-                    format="%.0f"
-                )
-            }
-        )
-
-        download_csv(
-            display_data,
-            "city_comparison.csv",
-            "Download City Comparison CSV"
-        )
+        show_comparison_data(data)

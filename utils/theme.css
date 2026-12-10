@@ -1,0 +1,1109 @@
+/* ==================== THEME VARIABLES ==================== */
+
+:root {
+    --background: #030405;
+    --cyan: #00D9FF;
+    --purple: #8B7CFF;
+    --text: #F1F5F9;
+    --muted: #94AFC4;
+    --glass-opacity: 0.06;
+    --ambient-glow: 0.53;
+    --glass: rgba(190, 220, 255, 0.06);
+    --border: rgba(215, 235, 255, 0.18);
+    --radius: 18px;
+
+    --glass-gradient: linear-gradient(
+        135deg,
+        rgba(215, 235, 255, 0.105) 0%,
+        rgba(177, 212, 238, 0.03) 45%,
+        rgba(177, 212, 238, 0.015) 100%
+    );
+
+    --glass-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 8px 30px rgba(0, 0, 0, 0.30);
+}
+
+
+/* ==================== APPLICATION ==================== */
+
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background:
+        radial-gradient(
+            ellipse 48% 60% at 65% 27%,
+            rgba(0, 127, 173, 0.53),
+            transparent 100%
+        ),
+        radial-gradient(
+            ellipse 42% 58% at 90% 92%,
+            rgba(103, 65, 188, 0.53),
+            transparent 100%
+        ),
+        #030405 !important;
+
+    background-attachment: fixed !important;
+    color: var(--text);
+}
+
+[data-testid="stMain"],
+[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+.block-container {
+    max-width: 1600px;
+    padding: 2rem 2.5rem;
+}
+
+
+/* ==================== TYPOGRAPHY ==================== */
+
+h1, h2, h3, h4 {
+    color: var(--text);
+    letter-spacing: -0.5px;
+}
+
+.page-title {
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.page-description,
+.muted-text {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.page-description {
+    margin-bottom: 16px;
+}
+
+
+/* ==================== SIDEBAR ==================== */
+
+[data-testid="stSidebar"] {
+    background: rgba(175, 207, 255, 0.025) !important;
+    border-right: 1px solid rgba(213, 231, 255, 0.12);
+    backdrop-filter: blur(28px);
+}
+
+.brand {
+    font-size: 29px;
+    font-weight: 750;
+    letter-spacing: -1px;
+    color: var(--text);
+}
+
+.brand-accent { color: var(--cyan); }
+
+.brand-description {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 30px;
+}
+
+.navigation-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 12px;
+}
+
+[data-testid="stSidebar"] .stButton > button {
+    min-height: 56px;
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--glass-gradient) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--glass-shadow);
+}
+
+[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"],
+[data-testid="stSidebar"] button[kind="primary"] {
+    color: #9CEEFF !important;
+
+    background: linear-gradient(
+        135deg,
+        rgba(0, 217, 255, 0.22),
+        rgba(0, 217, 255, 0.025)
+    ) !important;
+
+    border: 1px solid rgba(0, 217, 255, 0.65) !important;
+    box-shadow: inset 3px 0 0 var(--cyan);
+}
+
+
+/* ==================== GLASS SURFACES ==================== */
+
+.glass-card,
+.weather-hero,
+.forecast-card,
+[data-testid="stMetric"],
+[data-testid="stPlotlyChart"],
+[data-testid="stVerticalBlockBorderWrapper"] > div {
+    background: var(--glass-gradient);
+    border: 1px solid var(--border);
+    border-top-color: rgba(226, 245, 255, 0.32);
+    border-radius: var(--radius);
+
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+
+    box-shadow: var(--glass-shadow);
+    box-sizing: border-box;
+}
+
+.glass-card {
+    padding: 18px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card:hover,
+.forecast-card:hover {
+    border-color: rgba(160, 230, 255, 0.36);
+    box-shadow:
+        var(--glass-shadow),
+        0 0 18px rgba(0, 217, 255, 0.05);
+}
+
+
+/* ==================== METRIC CARDS ==================== */
+
+.metric-card {
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+}
+
+.metric-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.metric-icon {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.metric-label {
+    font-size: 13px;
+    color: #B0C3D5;
+}
+
+.metric-value {
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.metric-description {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.metric-description:empty { display: none; }
+
+
+/* ==================== HORIZONTAL CARDS ==================== */
+
+.horizontal-card {
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.horizontal-icon {
+    font-size: 32px;
+    flex-shrink: 0;
+}
+
+.horizontal-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.horizontal-content .metric-value { margin-top: 5px; }
+
+
+/* ==================== INSIGHT CARDS ==================== */
+
+.insight-card { min-height: 105px; }
+
+.insight-title {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 650;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.insight-value {
+    color: var(--cyan);
+    font-size: 15px;
+    margin-top: 4px;
+}
+
+
+/* ==================== CARD GRIDS ==================== */
+
+.card-grid {
+    display: grid !important;
+    grid-template-columns: repeat(
+        var(--columns, 2),
+        minmax(0, 1fr)
+    );
+    gap: 14px;
+}
+
+.scrollable-row {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 2px 14px;
+}
+
+.scrollable-row > * { flex-shrink: 0; }
+
+
+/* ==================== SPLIT LAYOUT ==================== */
+
+.split-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 16px;
+    align-items: stretch;
+}
+
+.split-left,
+.split-right {
+    min-width: 0;
+}
+
+.split-left > .glass-card {
+    height: 100%;
+}
+
+.split-right > .card-grid {
+    height: 100%;
+    grid-auto-rows: 1fr;
+}
+
+.split-layout .metric-card {
+    min-height: 120px;
+    padding: 18px;
+}
+
+.split-layout .metric-value {
+    font-size: clamp(22px, 2.3vw, 32px);
+}
+
+
+/* ==================== MAIN WEATHER CARD ==================== */
+
+.weather-main {
+    min-height: 270px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+
+    background:
+        radial-gradient(
+            ellipse at 50% 38%,
+            var(--weather-glow, rgba(0, 127, 173, 0.15)),
+            transparent 65%
+        ),
+        var(--glass-gradient);
+}
+
+.weather-location {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.weather-main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.weather-main-emoji {
+    font-size: 65px;
+    line-height: 1.2;
+    margin: 8px 0;
+}
+
+.weather-main-temperature {
+    font-size: clamp(36px, 4vw, 62px);
+    font-weight: 750;
+    letter-spacing: -2px;
+    line-height: 1.15;
+    color: var(--text);
+}
+
+.weather-condition {
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--text);
+    margin-top: 8px;
+}
+
+.weather-feels-like {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+
+/* ==================== LEGACY WEATHER HERO ==================== */
+
+.weather-hero {
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+.weather-temperature {
+    font-size: clamp(40px, 5vw, 70px);
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -2px;
+}
+
+.weather-emoji {
+    font-size: clamp(55px, 7vw, 90px);
+    line-height: 1.2;
+}
+
+
+/* ==================== FORECAST CARDS ==================== */
+
+.forecast-card {
+    padding: 16px 12px;
+    min-height: 155px;
+    text-align: center;
+    transition: border-color 0.2s ease;
+}
+
+.forecast-emoji {
+    font-size: 38px;
+    margin: 10px 0;
+}
+
+.forecast-temperature {
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+
+/* ==================== EMPTY STATES ==================== */
+
+.empty-state {
+    text-align: center;
+    padding: 32px 20px;
+}
+
+.empty-state-icon {
+    font-size: 55px;
+    margin-bottom: 12px;
+}
+
+.empty-state p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+
+/* ==================== STREAMLIT METRICS ==================== */
+
+[data-testid="stMetric"] {
+    padding: 16px;
+    min-height: 100px;
+}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] > div {
+    font-size: clamp(20px, 1.8vw, 28px) !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] p {
+    white-space: normal !important;
+    color: #B0C3D5;
+}
+
+
+/* ==================== BUTTONS ==================== */
+
+.stButton > button,
+.stFormSubmitButton > button,
+.stDownloadButton > button {
+    background: var(--glass-gradient);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-height: 42px;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover,
+.stFormSubmitButton > button:hover,
+.stDownloadButton > button:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    background: rgba(0, 217, 255, 0.08);
+}
+
+
+/* ==================== INPUT CONTROLS ==================== */
+
+[data-baseweb="input"],
+[data-baseweb="select"] > div {
+    background: rgba(180, 210, 255, 0.035);
+    border-color: var(--border);
+    border-radius: 10px;
+}
+
+.stTextInput input,
+.stDateInput input {
+    color: var(--text);
+    background: transparent;
+}
+
+
+/* ==================== CHARTS ==================== */
+
+[data-testid="stPlotlyChart"] {
+    padding: 10px;
+    overflow: hidden;
+}
+
+
+/* ==================== TABLES AND EXPANDERS ==================== */
+
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+[data-testid="stExpander"] {
+    background: var(--glass-gradient);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+
+/* ==================== TABS ==================== */
+
+[data-baseweb="tab-list"] {
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+[data-baseweb="tab"] {
+    color: var(--muted);
+    background: rgba(190, 220, 255, 0.035);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 16px;
+}
+
+[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--cyan);
+    background: rgba(0, 217, 255, 0.08);
+    border-color: rgba(0, 217, 255, 0.25);
+}
+
+[data-baseweb="tab-highlight"] {
+    background-color: var(--cyan);
+}
+
+
+/* ==================== SCROLLBARS ==================== */
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+    background: rgba(180, 210, 255, 0.18);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 217, 255, 0.35);
+}
+
+
+/* ==================== RESPONSIVE DESIGN ==================== */
+
+@media (max-width: 900px) {
+    .split-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .weather-main { min-height: 230px; }
+
+    .split-right > .card-grid { height: auto; }
+}
+
+@media (max-width: 768px) {
+    .block-container { padding: 1.5rem 1rem; }
+
+    .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .glass-card { padding: 14px; }
+    .weather-temperature { font-size: 48px; }
+    .weather-emoji { font-size: 65px; }
+}
+
+@media (max-width: 420px) {
+    .card-grid { grid-template-columns: 1fr; }
+    .horizontal-card { gap: 10px; }
+    .weather-main { padding: 16px; }
+    .weather-main-emoji { font-size: 55px; }
+    .weather-main-temperature { font-size: 42px; }
+}
+
+footer { visibility: hidden; }
+
+
+
+/* ==================== AIR QUALITY ==================== */
+
+.pollutant-grid .card-grid {
+    gap: 12px;
+}
+
+.pollutant-grid .metric-card {
+    min-height: 108px;
+    padding: 14px 18px;
+    gap: 5px;
+}
+
+.pollutant-grid .metric-icon {
+    font-size: 20px;
+    font-weight: 600;
+    color: #67E8F9;
+}
+
+.pollutant-grid .metric-value {
+    font-size: clamp(21px, 2.1vw, 30px);
+}
+
+.aqi-status {
+    text-align: center;
+    padding: 0 8px 12px;
+}
+
+.aqi-category {
+    color: var(--aqi-color);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+/* Avoid a second glass border around the gauge */
+
+[data-testid="stVerticalBlockBorderWrapper"]
+[data-testid="stPlotlyChart"] {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    padding: 0;
+}
+
+/* Compact health recommendations */
+
+.health-panel {
+    padding: 16px 20px;
+    border-color: color-mix(
+        in srgb,
+        var(--aqi-color) 35%,
+        transparent
+    );
+}
+
+.health-title {
+    font-size: 16px;
+    font-weight: 650;
+    margin-bottom: 10px;
+    color: var(--text);
+}
+
+.health-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    padding-left: 18px;
+    margin: 0;
+    font-size: 13px;
+    color: #DCEBF5;
+}
+
+.health-grid li::marker {
+    color: var(--aqi-color);
+}
+
+@media (max-width: 768px) {
+    .health-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pollutant-grid .metric-card {
+        padding: 12px;
+    }
+}
+
+
+
+
+/* ==================== FORECAST COMPONENTS ==================== */
+
+.hourly-card {
+    flex: 0 0 125px;
+    min-height: 190px;
+    padding: 16px 12px;
+}
+
+.daily-card {
+    flex: 1 1 140px;
+    min-width: 140px;
+    min-height: 245px;
+    padding: 18px 12px;
+}
+
+.forecast-active {
+    border-color: rgba(0, 217, 255, 0.65);
+    box-shadow: var(--glass-shadow),
+                0 0 16px rgba(0, 217, 255, 0.12);
+}
+
+.forecast-title {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.forecast-date {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.forecast-date:empty { display: none; }
+
+.forecast-condition {
+    color: var(--muted);
+    font-size: 12px;
+    min-height: 34px;
+    margin-top: 6px;
+}
+
+.forecast-high {
+    font-size: 24px;
+    font-weight: 700;
+    color: #FB923C;
+}
+
+.forecast-low {
+    font-size: 20px;
+    font-weight: 600;
+    color: #67E8F9;
+}
+
+.forecast-rain {
+    color: #67E8F9;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.forecast-uv { margin-top: 5px; }
+
+
+/* ==================== UNIFIED SUMMARY PANEL ==================== */
+
+.summary-panel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 18px 22px;
+}
+
+.summary-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.summary-item:not(:last-child) {
+    border-right: 1px solid rgba(215, 235, 255, 0.14);
+    padding-right: 14px;
+}
+
+.summary-icon {
+    font-size: 32px;
+    flex-shrink: 0;
+}
+
+.summary-content { min-width: 0; }
+
+.summary-value {
+    font-size: clamp(20px, 2vw, 28px);
+    font-weight: 700;
+    color: var(--text);
+    margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    .summary-panel {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .summary-item:not(:last-child) {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 0 0 12px;
+    }
+}
+
+
+
+
+/* ==================== HISTORICAL STATISTICS ==================== */
+
+.historical-statistics .card-grid {
+    gap: 12px;
+}
+
+.historical-statistics .horizontal-card {
+    min-height: 85px;
+    padding: 14px 18px;
+    gap: 14px;
+}
+
+.historical-statistics .horizontal-icon {
+    font-size: 30px;
+}
+
+.historical-statistics .metric-label {
+    font-size: 12px;
+}
+
+.historical-statistics .metric-value {
+    font-size: clamp(20px, 2vw, 28px);
+    margin-top: 4px;
+}
+
+@media (max-width: 768px) {
+    .historical-statistics .horizontal-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .historical-statistics .horizontal-icon {
+        font-size: 24px;
+    }
+}
+
+
+
+/* ==================== CITY COMPARISON ==================== */
+
+.city-card {
+    flex: 1 0 220px;
+    min-width: 220px;
+    padding: 16px;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.city-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.city-country {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.city-weather {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 10px 0 4px;
+}
+
+.city-emoji {
+    font-size: 42px;
+    line-height: 1.2;
+}
+
+.city-temperature {
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 750;
+    color: var(--text);
+}
+
+.city-condition {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.city-details {
+    border-top: 1px solid rgba(215, 235, 255, 0.15);
+    margin-top: 12px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+}
+
+.city-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 7px;
+    color: var(--muted);
+}
+
+.city-detail-row strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.city-aqi {
+    margin-top: auto;
+    padding: 8px;
+    border-radius: 9px;
+    text-align: center;
+
+    background: color-mix(
+        in srgb, var(--aqi-color) 8%, transparent
+    );
+
+    border: 1px solid color-mix(
+        in srgb, var(--aqi-color) 35%, transparent
+    );
+}
+
+.city-aqi-value {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--aqi-color);
+}
+
+.city-aqi-category {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.city-comparison-row .scrollable-row {
+    align-items: stretch;
+    gap: 12px;
+}
+
+@media (max-width: 768px) {
+    .city-card {
+        flex: 0 0 210px;
+        min-width: 210px;
+        padding: 14px;
+    }
+
+    .city-emoji {
+        font-size: 36px;
+    }
+
+    .city-temperature {
+        font-size: 28px;
+    }
+}
+
+
+
+
+/* ==================== MACHINE LEARNING ==================== */
+
+.ml-statistics .card-grid {
+    gap: 12px;
+}
+
+.ml-statistics .horizontal-card {
+    min-height: 85px;
+    padding: 14px 18px;
+    gap: 12px;
+}
+
+.ml-statistics .horizontal-icon {
+    font-size: 28px;
+}
+
+.ml-statistics .metric-value {
+    font-size: clamp(19px, 2vw, 28px);
+}
+
+.ml-best-model {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 18px 22px;
+}
+
+.ml-model-name {
+    font-size: clamp(23px, 2.5vw, 34px);
+    font-weight: 700;
+    color: #67E8F9;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.ml-performance-positive {
+    color: #34D399;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.ml-performance-neutral {
+    color: #FBBF24;
+    font-size: 14px;
+}
+
+/* ML section navigation */
+
+.st-key-ml_section [role="radiogroup"] {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.st-key-ml_section [role="radiogroup"] > label {
+    flex: 1;
+    min-width: 160px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--glass-gradient);
+}
+
+.st-key-ml_section [role="radiogroup"] > label:has(
+    input:checked
+) {
+    background: rgba(0, 217, 255, 0.10);
+    border-color: rgba(0, 217, 255, 0.45);
+}
+
+@media (max-width: 768px) {
+    .ml-statistics .horizontal-card {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .ml-statistics .horizontal-icon {
+        font-size: 24px;
+    }
+
+    .ml-best-model {
+        padding: 16px;
+    }
+
+    .ml-performance-positive,
+    .ml-performance-neutral {
+        font-size: 12px;
+    }
+}
+
+
+/* ==================== FINAL SIDEBAR STYLING ==================== */
+
+[data-testid="stSidebar"] {
+    -webkit-backdrop-filter: blur(28px);
+}
+
+[data-testid="stSidebar"] .stButton > button {
+    width: 100%;
+    min-height: 56px;
+    padding: 14px 18px;
+
+    justify-content: flex-start;
+    text-align: left;
+
+    color: #DCEBF5;
+    font-size: 16px;
+    font-weight: 500;
+
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    transition: all 0.25s ease;
+}
+
+[data-testid="stSidebar"] .stButton > button p {
+    font-size: 16px;
+    font-weight: 500;
+    text-align: left;
+}
+
+[data-testid="stSidebar"] .stButton > button:hover {
+    background: rgba(0, 217, 255, 0.10) !important;
+    border-color: rgba(0, 217, 255, 0.40) !important;
+
+    box-shadow: 0 0 15px rgba(0, 217, 255, 0.10);
+    transform: translateX(3px);
+
+    color: #FFFFFF;
+}
+
+/* Selected navigation button */
+
+[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"],
+[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+    background: linear-gradient(
+        135deg,
+        rgba(0, 217, 255, 0.22),
+        rgba(0, 217, 255, 0.025)
+    ) !important;
+
+    border: 1px solid rgba(0, 217, 255, 0.65) !important;
+
+    box-shadow:
+        inset 3px 0 0 var(--cyan),
+        0 0 18px rgba(0, 217, 255, 0.10);
+
+    color: #FFFFFF !important;
+}
