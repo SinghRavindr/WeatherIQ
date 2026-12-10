@@ -4,6 +4,11 @@ WeatherIQ is a Python-based weather intelligence platform that integrates real-t
 
 The application uses Open-Meteo APIs for weather data and Scikit-learn for temperature prediction and anomaly detection, featuring a modern Black Frosted Glass interface.
 
+## Live Demo
+
+[Launch WeatherIQ](https://weatheriq.streamlit.app/)
+
+
 ## Features
 
 ### Real-Time Weather Monitoring
@@ -247,7 +252,6 @@ Weather and air quality data are provided by Open-Meteo.
 
 ## Future Scope
 
-- Cloud deployment.
 - Advanced weather prediction models.
 - Location-based weather alerts.
 
