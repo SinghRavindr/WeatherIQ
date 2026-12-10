@@ -13,7 +13,11 @@ def get_weather(lat, lon):
             "temperature_2m,"
             "relative_humidity_2m,"
             "apparent_temperature,"
-            "wind_speed_10m"
+            "wind_speed_10m,"
+            "weather_code,"
+            "is_day,"
+            "surface_pressure,"
+            "wind_direction_10m"
         ),
 
         "timezone": "auto"

@@ -16,7 +16,10 @@ def get_hourly_forecast(latitude, longitude):
             "temperature_2m,"
             "relative_humidity_2m,"
             "precipitation_probability,"
-            "wind_speed_10m"
+            "wind_speed_10m,"
+            "apparent_temperature,"
+            "weather_code,"
+            "is_day"
         ),
 
         "forecast_hours": 24,
@@ -54,7 +57,9 @@ def get_daily_forecast(latitude, longitude):
             "precipitation_probability_max,"
             "sunrise,"
             "sunset,"
-            "wind_speed_10m_max"
+            "wind_speed_10m_max,"
+            "weather_code,"
+            "uv_index_max"
         ),
 
         "forecast_days": 7,
