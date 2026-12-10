@@ -1,56 +1,50 @@
 # WeatherIQ — Weather Intelligence and Predictive Analytics
 
-WeatherIQ is a Python-based weather intelligence platform that integrates real-time weather monitoring, air quality analysis, weather forecasting, historical data analytics and machine learning into an interactive Streamlit dashboard.
+WeatherIQ is a Python-based weather intelligence platform that integrates real-time weather monitoring, air quality analysis, weather forecasting, historical analytics and machine learning into an interactive Streamlit dashboard.
 
-The application uses Open-Meteo APIs to retrieve weather data and Scikit-learn to generate independent temperature predictions and detect unusual weather observations.
+The application uses Open-Meteo APIs for weather data and Scikit-learn for temperature prediction and anomaly detection, featuring a modern Black Frosted Glass interface.
 
 ## Features
 
 ### Real-Time Weather Monitoring
-- City-based weather search.
-- Current temperature, apparent temperature, humidity and wind speed.
-- Manual and automatic weather refresh.
-- Timezone-aware refresh timestamps.
+- City-based monitoring of temperature, humidity, wind speed, wind direction and surface pressure.
+- Dynamic weather icons and weather-dependent lighting.
+- Manual and automatic refresh with timezone-aware timestamps.
 
 ### Air Quality Analysis
-- US Air Quality Index monitoring.
-- Interactive AQI gauge with health-based classification.
+- Interactive US AQI gauge with health-based classification.
 - Monitoring of PM2.5, PM10, CO, NO₂, SO₂ and ozone.
+- Category-specific health recommendations.
 
 ### Weather Forecasting
-- 24-hour hourly weather forecast.
-- Seven-day weather forecast.
-- Temperature, humidity, precipitation and wind speed visualization.
-- Sunrise and sunset timings.
+- 24-hour hourly and seven-day weather forecasts.
+- Interactive temperature, humidity, precipitation and wind speed visualizations.
+- Weekly weather summary, UV index, sunrise and sunset timings.
 
 ### Historical Weather Analytics
-- Custom historical date range selection.
-- Descriptive statistical analysis.
-- Monthly and yearly weather trends.
-- Interactive temperature, rainfall and humidity visualizations.
+- Custom historical date range selection and descriptive statistics.
+- Interactive daily, monthly and yearly weather trend analysis.
+- Historical dataset exploration and CSV exports.
 
 ### Multi-City Comparison
-- Compare up to five cities simultaneously.
-- Temperature, humidity, wind speed and AQI comparison.
+- Compare two to five cities using horizontally scrollable weather cards.
+- Interactive temperature, humidity, wind speed and AQI comparisons.
 - Automatic identification of the hottest city, coldest city and city with the lowest AQI.
 
 ### Machine Learning and Predictive Analytics
-- Next-day mean temperature prediction using Linear Regression and Random Forest Regression.
-- Persistence baseline for performance benchmarking.
-- Lag features, rolling statistics and cyclical seasonal encoding.
-- Chronological 80:20 train-test split.
-- Model evaluation using MAE, RMSE and R².
-- Actual versus predicted temperature visualization.
+- Independent historical data loading and temperature prediction using Linear Regression and Random Forest.
+- Model evaluation using MAE, RMSE and R² against a persistence baseline.
 - Multivariate weather anomaly detection using Isolation Forest.
-- Configurable anomaly detection threshold.
+
+### User Interface and Architecture
+- Black Frosted Glass theme with translucent cards and ambient lighting.
+- Compact, responsive dashboard layouts and reusable UI components.
+- Centralized CSS, shared utilities and modular dashboard routing.
 
 ### Performance and Reliability
-- API response caching with configurable expiration times.
-- Independent caching for temperature prediction and anomaly detection.
-- Automatic HTTP retries with exponential backoff.
-- Session-based data persistence.
-- Error handling for network and API failures.
-- CSV export for forecasts, historical datasets, comparisons and machine learning results.
+- API response caching, automatic HTTP retries and session-based data persistence.
+- Independent ML caching and conditional analysis execution.
+- Network error handling and CSV exports across dashboards.
 
 ## Technology Stack
 
@@ -58,11 +52,13 @@ The application uses Open-Meteo APIs to retrieve weather data and Scikit-learn t
 |---|---|
 | Python | Core application development |
 | Streamlit | Interactive web dashboard |
+| HTML and CSS | Custom UI components and styling |
 | Pandas | Data processing and analysis |
 | NumPy | Numerical computing and feature engineering |
 | Plotly | Interactive data visualization |
 | Scikit-learn | Machine learning and anomaly detection |
 | Requests | REST API integration |
+| urllib3 | HTTP retry configuration |
 | Open-Meteo | Weather and air quality data |
 | Git and GitHub | Version control |
 
@@ -73,13 +69,20 @@ User
   |
 Streamlit Dashboard / CLI
   |
+  +-- Application Controller
+  |     +-- Sidebar Navigation
+  |     +-- City Search and Refresh
+  |     +-- Dashboard Routing
+  |
   +-- Dashboard Modules
   |     +-- Current Weather
   |     +-- Air Quality
-  |     +-- Forecasts
+  |     +-- Weather Forecasts
   |     +-- Historical Analytics
   |     +-- City Comparison
   |     +-- ML Insights
+  |
+  +-- Shared UI Components and Styling
   |
   +-- Caching and Session Management
   |
@@ -118,6 +121,11 @@ WeatherIQ/
 │   └── anomaly.py
 ├── utils/
 │   ├── __init__.py
+│   ├── components.py
+│   ├── formatting.py
+│   ├── theme.css
+│   ├── styles.py
+│   ├── weather_icons.py
 │   ├── charts.py
 │   ├── exports.py
 │   ├── session.py
@@ -125,9 +133,7 @@ WeatherIQ/
 │   ├── http.py
 │   └── refresh.py
 ├── data/
-│   ├── delhi_historical.csv
-│   ├── monthly_trends.csv
-│   └── yearly_trends.csv
+├── screenshots/
 ├── app.py
 ├── main.py
 ├── geocoding.py
@@ -145,49 +151,41 @@ WeatherIQ/
 
 ### Temperature Prediction
 
-The application predicts daily mean temperature using nine engineered features derived from historical temperature observations and calendar information.
+The application predicts daily mean temperature using nine engineered features derived from historical weather observations and calendar information.
 
 | Feature | Description |
 |---|---|
-| temp_lag_1 | Temperature one day before the prediction date |
-| temp_lag_3 | Temperature three days before the prediction date |
-| temp_lag_7 | Temperature seven days before the prediction date |
-| rolling_mean_7 | Mean temperature over the preceding seven days |
-| rolling_std_7 | Temperature standard deviation over the preceding seven days |
+| temp_lag_1 | Previous day's temperature |
+| temp_lag_3 | Temperature three days earlier |
+| temp_lag_7 | Temperature seven days earlier |
+| rolling_mean_7 | Seven-day rolling mean |
+| rolling_std_7 | Seven-day rolling standard deviation |
 | month_sin | Cyclical month encoding |
 | month_cos | Cyclical month encoding |
 | day_sin | Cyclical day-of-year encoding |
 | day_cos | Cyclical day-of-year encoding |
 
-### Models
+### Models and Evaluation
 
 - Linear Regression
 - Random Forest Regression
 - Persistence Baseline
 
-Models are evaluated using a chronological train-test split to preserve temporal ordering. Lag features and rolling statistics use only preceding observations to prevent target leakage.
+Models are evaluated using a chronological 80:20 train-test split and MAE, RMSE and R² metrics. Lag features and rolling statistics use preceding observations to prevent target leakage.
 
-### Evaluation Metrics
-
-- Mean Absolute Error (MAE)
-- Root Mean Squared Error (RMSE)
-- Coefficient of Determination (R²)
-
-Model performance is compared against the persistence baseline rather than relying solely on R².
+Predictions correspond to the day following the latest observation in the loaded historical dataset.
 
 ### Anomaly Detection
 
 Isolation Forest identifies unusual historical observations using seven weather variables:
 
-- Maximum temperature
-- Minimum temperature
-- Mean temperature
-- Precipitation
-- Maximum wind speed
-- Mean relative humidity
-- Mean surface pressure
+- Maximum, minimum and mean temperature.
+- Precipitation.
+- Maximum wind speed.
+- Mean relative humidity.
+- Mean surface pressure.
 
-Detected observations are ranked according to their anomaly scores.
+Detected observations are ranked according to their anomaly scores. These represent statistical outliers rather than verified extreme weather events.
 
 ## Installation and Setup
 
@@ -238,4 +236,23 @@ python main.py
 
 ## API Data Sources
 
-WeatherIQ uses the following
+WeatherIQ uses the following Open-Meteo APIs:
+
+- [Weather Forecast API](https://open-meteo.com/en/docs)
+- [Air Quality API](https://open-meteo.com/en/docs/air-quality-api)
+- [Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api)
+- [Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
+
+Weather and air quality data are provided by Open-Meteo.
+
+## Future Scope
+
+- Cloud deployment.
+- Advanced weather prediction models.
+- Location-based weather alerts.
+
+## Author
+
+**Ravindra Singh**
+
+- GitHub: [SinghRavindr](https://github.com/SinghRavindr)
